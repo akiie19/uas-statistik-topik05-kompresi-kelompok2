@@ -1,0 +1,13 @@
+Metrik,Uji,Statistik,p_value,Keputusan(a=0.05)
+Waktu_Kompresi_ms,Shapiro-Wilk (Gzip),0.3411152720497336,1.5920513356600954e-10,Tidak normal
+Waktu_Kompresi_ms,Shapiro-Wilk (Zstandard),0.571160600113506,3.3038203076699564e-08,Tidak normal
+Waktu_Kompresi_ms,Shapiro-Wilk (LZ4),0.2802255595867198,4.8260262530973865e-11,Tidak normal
+Waktu_Kompresi_ms,Shapiro-Wilk (selisih Zstd - Gzip),0.3321881391508468,1.3302949107147265e-10,Tidak normal
+Waktu_Kompresi_ms,Levene (3 algoritma),2.98216903776592,0.05588881467397673,Varians sama
+Waktu_Kompresi_ms,Levene (Gzip vs Zstandard),2.9247200511742086,0.09257729043412889,Varians sama
+Waktu_Dekompresi_ms,Shapiro-Wilk (Gzip),0.39214304345974593,4.5954490126103235e-10,Tidak normal
+Waktu_Dekompresi_ms,Shapiro-Wilk (Zstandard),0.7874167811232258,3.899245418264266e-05,Tidak normal
+Waktu_Dekompresi_ms,Shapiro-Wilk (LZ4),0.45579531240630733,1.8831415830204705e-09,Tidak normal
+Waktu_Dekompresi_ms,Shapiro-Wilk (selisih Zstd - Gzip),0.36258969429392596,2.4695846903773976e-10,Tidak normal
+Waktu_Dekompresi_ms,Levene (3 algoritma),2.450309325159592,0.09220098666906845,Varians sama
+Waktu_Dekompresi_ms,Levene (Gzip vs Zstandard),2.826605414913937,0.09809205613899757,Varians sama

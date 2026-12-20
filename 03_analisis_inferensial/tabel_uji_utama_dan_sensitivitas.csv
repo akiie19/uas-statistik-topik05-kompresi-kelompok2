@@ -1,0 +1,6 @@
+Spesifikasi_Uji,Kategori,n,df,Estimasi_Selisih,Satuan_Estimasi,SE_atau_IQR,Statistik_Uji,Nilai_Kritis_atau_Z,p_value,CI95_Bawah,CI95_Atas,CI95_Satu_Arah_Atas,Effect_Size_Utama,Jenis_Effect_Size,Effect_Size_Sekunder,Keputusan
+One-Tailed Paired t-test (Data Penuh),Uji Parametrik Utama,30,29.0,-475.028,ms (Mean d),99.3954,-4.7792,-1.6991,2.3424866542682788e-05,-678.3145,-271.7415,-306.1425,-0.8726,Cohen's d_z,-0.8498,Tolak H0
+"One-Tailed Wilcoxon Signed-Rank (Data Penuh, Exact)",Uji Non-Parametrik Utama,30,,-353.433,ms (Hodges-Lehmann),111.391,0.0,-4.7821,9.313225746154785e-10,-422.4078,-315.4088,,-1.0,Rank-Biserial r_rb,0.8731,Tolak H0
+Paired t-test Tanpa Run 9 (Sensitivitas Pencilan Ekstrem),Uji Sensitivitas,29,28.0,-378.3138,ms (Mean d),23.7354,-15.9388,-1.7011,7.084664471137417e-16,-426.9335,-329.694,-337.9368,-2.9598,Cohen's d_z,-2.8796,Tolak H0
+"Paired t-test Tanpa Outlier IQR Gzip/Zstd (Run 6,7,8,9,13,17)",Uji Sensitivitas,24,23.0,-335.2352,ms (Mean d),12.0832,-27.744,-1.7139,1.7423889711375733e-19,-360.2312,-310.2393,-314.5262,-5.6632,Cohen's d_z,-5.4762,Tolak H0
+Paired t-test Skala Logaritma Natural ln(X),Uji Sensitivitas,30,29.0,14.9013,x (Geometric Speedup),0.0831,-32.5034,-1.6991,1.1475204452891455e-24,12.5719,17.6624,,-5.9343,Cohen's d_z (skala ln),-5.7793,Tolak H0

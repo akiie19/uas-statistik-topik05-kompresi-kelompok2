@@ -1,0 +1,7 @@
+Metrik,Pasangan,n,Menang_Kiri_Negatif,Menang_Kanan_Positif,Hodges_Lehmann_ms,CI95_Exact_Bawah_ms,CI95_Exact_Atas_ms,Cakupan_CI_persen,Wilcoxon_W,p_raw_two_sided,Rank_Biserial_r_rb,p_Holm_Bonferroni,Keputusan
+Waktu_Kompresi_ms,Zstandard vs. Gzip,30,30,0,-353.433,-422.4078,-315.4088,95.03,0.0,1.862645149230957e-09,-1.0,5.587935447692871e-09,Signifikan (Tolak H0)
+Waktu_Kompresi_ms,LZ4 vs. Gzip,30,30,0,-373.3473,-447.2715,-328.8794,95.03,0.0,1.862645149230957e-09,-1.0,5.587935447692871e-09,Signifikan (Tolak H0)
+Waktu_Kompresi_ms,LZ4 vs. Zstandard,30,29,1,-13.3246,-16.626,-12.442,95.03,29.0,3.2391399145126343e-06,-0.8753,3.2391399145126343e-06,Signifikan (Tolak H0)
+Waktu_Dekompresi_ms,Zstandard vs. Gzip,30,30,0,-28.1805,-32.6867,-25.5018,95.03,0.0,1.862645149230957e-09,-1.0,5.587935447692871e-09,Signifikan (Tolak H0)
+Waktu_Dekompresi_ms,LZ4 vs. Gzip,30,29,1,-22.5037,-26.7453,-20.0898,95.03,25.0,1.6838312149047852e-06,-0.8925,3.3676624298095703e-06,Signifikan (Tolak H0)
+Waktu_Dekompresi_ms,LZ4 vs. Zstandard,30,3,27,4.5895,3.497,5.9339,95.03,28.0,2.7623027563095093e-06,0.8796,3.3676624298095703e-06,Signifikan (Tolak H0)

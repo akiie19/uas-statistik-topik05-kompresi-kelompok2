@@ -1,0 +1,62 @@
+LOG VALIDASI DATA DAN ANALISIS STATISTIK INFERENSIAL (BAGIAN 3)
+Proyek UAS Statistik (PIF251314) - Topik 05: Performa Algoritma Kompresi Data
+Peran: Anggota 3 (Inferential Statistical Analyst - Skenario Kelompok 3 Orang)
+==============================================================================
+
+[1] AUDIT INTEGRITAS INPUT (KESINAMBUNGAN BAGIAN 1 & BAGIAN 2)
+- File long format : dataset_bersih.csv (90 baris)
+- File wide format : dataset_bersih_wide.csv (30 baris)
+- Missing value    : 0
+- Duplikat kunci   : 0
+- Selisih sinkronisasi wide vs long : 0,0
+- Ukuran asli file benchmark        : 10.977.790 byte (10,98 MB desimal)
+- Deteksi outlier (aturan 1,5 x IQR, seluruhnya dipertahankan):
+  * Gzip     : Kompresi = 4 run [6, 8, 9, 17] | Dekompresi = 4 run [7, 9, 13, 16]
+  * Zstandard: Kompresi = 2 run [7, 13] | Dekompresi = 1 run [6]
+  * LZ4      : Kompresi = 3 run [6, 8, 14] | Dekompresi = 3 run [4, 6, 14]
+
+[2] UJI ASUMSI SELISIH BERPASANGAN (d_i = Waktu_Zstandard - Waktu_Gzip)
+- Dominasi arah negatif : 30/30 run (100,0%)
+- Mean selisih (d_bar)  : -475,0280 ms | Median_d : -321,6970 ms
+- SD selisih (s_d)      : 544,4112 ms | SE_d : 99,3954 ms | IQR_d : 111,3910 ms
+- Shapiro-Wilk pada d_i : W = 0,3322, p = 1.330e-10 -> Tidak Normal
+- Levene berbasis median: 3 algoritma F = 2,9822 (p = 0,0559); Gzip vs Zstd F = 2,9247 (p = 0,0926)
+- Levene berbasis mean  : 3 algoritma F = 6,6472 (p = 0,0021); Gzip vs Zstd F = 6,5721 (p = 0,0130)
+
+[3] UJI HIPOTESIS UTAMA TOPIK 05 (H0: mu_zstd >= mu_gzip vs H1: mu_zstd < mu_gzip, alpha = 0,05)
+- One-Tailed Paired t-test : t(29) = -4,7792, t_kritis = -1,6991, p = 2.342e-05 -> Tolak H0
+  * 95% CI dua arah        : [-678,3145; -271,7415] ms (batas atas 95% satu arah = -306,1425 ms)
+  * Effect size            : Cohen's d_z = -0,8726, Hedges' g_z = -0,8498 (Besar)
+- One-Tailed Wilcoxon Test : W = 0,0 (R+ = 0, R- = 465), Z = -4,7821, p_exact = 9.313e-10, p_approx = 8.672e-07 -> Tolak H0
+  * Hodges-Lehmann         : -353,4330 ms, Exact 95,03% CI [-422,4078; -315,4088] ms
+  * Effect size            : Rank-Biserial r_rb = -1,0000, r = |Z|/sqrt(30) = 0,8731 (Sangat Besar)
+
+[4] UJI SENSITIVITAS KETAHANAN TERHADAP PENCILAN (OUTLIER ROBUSTNESS)
+- Tanpa Run 9 (n = 29)           : d_bar = -378,31 ms, t(28) = -15,9388, p = 7.085e-16, 95% CI [-426,93; -329,69] ms, d_z = -2,960 -> Tolak H0
+- Tanpa Outlier IQR [6, 7, 8, 9, 13, 17] (n = 24): d_bar = -335,24 ms, t(23) = -27,7440, p = 1.742e-19, 95% CI [-360,23; -310,24] ms, d_z = -5,663 -> Tolak H0
+- Skala ln(X) (n = 30)           : t(29) = -32,5034, p = 1.148e-24, Geometric Speedup = 14,90x (95% CI [12,57x; 17,66x]) -> Tolak H0
+
+[5] ANALISIS OMNIBUS 3 ALGORITMA (FRIEDMAN + POST-HOC HOLM-BONFERRONI, TWO-SIDED)
+- Waktu Kompresi (ms): Chi2(2) = 58,0667, p = 2.460e-13, Kendall's W = 0,9678 | Mean rank: LZ4 (1,03) < Zstandard (1,97) < Gzip (3,00)
+  * Zstandard vs. Gzip   (30/30 negatif, 0/30 positif): HL = -353,43 ms [-422,41; -315,41], W = 0, p_Holm = 5.59e-09, r_rb = -1,000
+  * LZ4 vs. Gzip         (30/30 negatif, 0/30 positif): HL = -373,35 ms [-447,27; -328,88], W = 0, p_Holm = 5.59e-09, r_rb = -1,000
+  * LZ4 vs. Zstandard    (29/30 negatif, 1/30 positif): HL = -13,32 ms [-16,63; -12,44], W = 29, p_Holm = 3.24e-06, r_rb = -0,875
+- Waktu Dekompresi (ms): Chi2(2) = 52,4667, p = 4.046e-12, Kendall's W = 0,8744 | Mean rank: Zstandard (1,10) < LZ4 (1,93) < Gzip (2,97)
+  * Zstandard vs. Gzip   (30/30 negatif, 0/30 positif): HL = -28,18 ms [-32,69; -25,50], W = 0, p_Holm = 5.59e-09, r_rb = -1,000
+  * LZ4 vs. Gzip         (29/30 negatif, 1/30 positif): HL = -22,50 ms [-26,75; -20,09], W = 25, p_Holm = 3.37e-06, r_rb = -0,892
+  * LZ4 vs. Zstandard    (3/30 negatif, 27/30 positif): HL = +4,59 ms [+3,50; +5,93], W = 28, p_Holm = 3.37e-06, r_rb = +0,880
+
+[6] EVALUASI DETERMINISTIK RASIO KOMPRESI DAN THROUGHPUT REKAYASA
+- Gzip      (compresslevel=9 (default Python)): Ukuran = 553.397 byte (553,40 KB) | Rasio = 19,84x (SD = 0) | Space Saving = 94,96% | Throughput Median Kompresi = 31,83 MB/s | Throughput Median Dekompresi = 236,82 MB/s
+- Zstandard (level=3 (default zstandard)): Ukuran = 139.944 byte (139,94 KB) | Rasio = 78,44x (SD = 0) | Space Saving = 98,73% | Throughput Median Kompresi = 473,30 MB/s | Throughput Median Dekompresi = 610,76 MB/s
+- LZ4       (level=1 (default lz4.frame)): Ukuran = 1.038.172 byte (1.038,17 KB) | Rasio = 10,57x (SD = 0) | Space Saving = 90,54% | Throughput Median Kompresi = 1.088,87 MB/s | Throughput Median Dekompresi = 468,46 MB/s
+
+[7] DAFTAR FILE KELUARAN BAGIAN 3
+- tabel_uji_utama_dan_sensitivitas.csv (1.302 byte)
+- tabel_omnibus_friedman.csv (465 byte)
+- tabel_posthoc_holm.csv (1.138 byte)
+- tabel_efisiensi_rekayasa.csv (1.110 byte)
+- gambar_1_diagnostik_selisih_zstd_gzip.png (326.678 byte)
+- gambar_2_perbandingan_inferensial_ci95_dan_paired.png (365.982 byte)
+- gambar_3_tradeoff_pareto_3algoritma.png (348.020 byte)
+- log_validasi_dan_uji_bagian3.txt (4.947 byte)

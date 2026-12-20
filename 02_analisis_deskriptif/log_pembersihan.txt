@@ -1,0 +1,11 @@
+Jumlah baris awal: 90
+Jumlah kolom: 8 (Run, Algoritma, Waktu_Kompresi_ms, Waktu_Dekompresi_ms, Ukuran_Asli_byte, Ukuran_Kompresi_byte, Rasio_Kompresi, Data_Valid)
+Missing value total: 0
+Baris duplikat penuh: 0
+Duplikat pasangan (Run, Algoritma): 0
+Data_Valid semua True: True
+n per algoritma: Gzip=30, Zstandard=30, LZ4=30
+Ukuran asli unik (byte): [10977790]
+Nilai <= 0 pada Waktu_Kompresi_ms: 0
+Nilai <= 0 pada Waktu_Dekompresi_ms: 0
+Selisih maks rasio hitung ulang vs kolom: 0.00e+00

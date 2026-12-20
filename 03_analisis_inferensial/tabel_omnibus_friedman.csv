@@ -1,0 +1,3 @@
+Metrik,Label_Metrik,n_Blok,k_Algoritma,df,Chi2_Friedman,p_value,Kendalls_W,Mean_Rank_Gzip,Mean_Rank_Zstandard,Mean_Rank_LZ4,Urutan_Mean_Rank,Keputusan
+Waktu_Kompresi_ms,Waktu Kompresi (ms),30,3,2,58.0667,2.4602743683859483e-13,0.9678,3.0,1.9667,1.0333,LZ4 (1.03) < Zstandard (1.97) < Gzip (3.00),Tolak H0
+Waktu_Dekompresi_ms,Waktu Dekompresi (ms),30,3,2,52.4667,4.045834294809137e-12,0.8744,2.9667,1.1,1.9333,Zstandard (1.10) < LZ4 (1.93) < Gzip (2.97),Tolak H0
