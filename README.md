@@ -16,7 +16,7 @@ Proyek ini dikerjakan dalam skenario standar kelompok beranggotakan tiga orang s
 
 | Bagian | Nama Lengkap | NIM | Peran Anggota | Kontribusi dan Luaran Utama |
 | :---: | :--- | :---: | :--- | :--- |
-| **Bagian 1** | **Harshanda Milani Amaliya** | `12550122162` | System dan Benchmarking Engineer | Merancang generator korpus uji, protokol *warm-up* dan pengukuran berulang `n = 30`, validasi integritas dekompresi, pencatatan spesifikasi perangkat, serta ekspor dataset mentah pada [`01_benchmarking/`](./01_benchmarking/). |
+| **Bagian 1** | **Harshanda Milani Amaliyah** | `12550122162` | System dan Benchmarking Engineer | Merancang generator korpus uji, protokol *warm-up* dan pengukuran berulang `n = 30`, validasi integritas dekompresi, pencatatan spesifikasi perangkat, serta ekspor dataset mentah pada [`01_benchmarking/`](./01_benchmarking/). |
 | **Bagian 2** | **Adya Meka Putri** | `12550122098` | Data Management dan Descriptive Analyst | Melakukan audit kualitas data, penandaan *outlier* `1,5 x IQR`, transformasi format *long* dan *wide*, perhitungan statistik deskriptif & CI 95%, uji asumsi Shapiro-Wilk & Levene, serta visualisasi distribusi pada [`02_analisis_deskriptif/`](./02_analisis_deskriptif/). |
 | **Bagian 3** | **Abdul Malik Hakim** | `12550112081` | Inferential Statistical Analyst | Merumuskan hipotesis matematis dan naratif, menjalankan *One-Tailed Paired t-test*, *Wilcoxon Signed-Rank* eksak, CI Hodges-Lehmann, uji sensitivitas pencilan, uji omnibus Friedman + *post-hoc* Holm-Bonferroni, serta analisis teknis & Pareto pada [`03_analisis_inferensial/`](./03_analisis_inferensial/). |
 
