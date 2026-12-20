@@ -1,9 +1,12 @@
 # Analisis Performa Algoritma Kompresi Data: Gzip vs. Zstandard vs. LZ4
 
 **Proyek Akhir Semester (UAS) Mata Kuliah Statistik (PIF251314)**  
-**Kelompok 2 | Topik 05**  
+**Kelompok 2 (Kelas 3E) | Topik 05**  
+Dosen Pengampu: Siska Kurnia Gusti, S.T., M.Sc.  
 Program Studi Teknik Informatika, Fakultas Sains dan Teknologi, Universitas Islam Negeri Sultan Syarif Kasim Riau  
 Semester 3, Tahun Akademik 2026/2027
+
+**Laporan Akhir (PDF):** [`LAPORAN UAS STATISTIK KELOMPOK 2.pdf`](./LAPORAN%20UAS%20STATISTIK%20KELOMPOK%202.pdf)
 
 ---
 
@@ -141,6 +144,7 @@ Pada simulasi pengarsipan data log sejenis sebesar **10 GB (10.000 MB desimal)**
 ```text
 uas-statistik-topik05-kompresi-kelompok2/
 ├── README.md
+├── LAPORAN UAS STATISTIK KELOMPOK 2.pdf
 ├── requirements.txt
 ├── .gitignore
 ├── 01_benchmarking/
