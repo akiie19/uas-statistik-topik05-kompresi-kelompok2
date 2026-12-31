@@ -17,7 +17,7 @@ Semester 3, Tahun Akademik 2026/2027
 | :---: | :--- | :---: | :--- | :--- |
 | **Bagian 1** | **Harshanda Milani Amaliyah** | `12550122162` | System dan Benchmarking Engineer | Menyiapkan skrip pembacaan dan validasi data mentah Excel (`n = 30`, berkas log 50 MB), konversi ke CSV terstruktur, serta grafik awal pada [`01_benchmarking/`](./01_benchmarking/). |
 | **Bagian 2** | **Adya Meka Putri** | `12550122098` | Data Management dan Descriptive Analyst | Melakukan pemeriksaan kualitas data, deteksi pencilan `1,5 x IQR`, perhitungan statistik deskriptif dan 95% CI, uji normalitas Shapiro-Wilk, uji Levene, serta grafik distribusi pada [`02_analisis_deskriptif/`](./02_analisis_deskriptif/). |
-| **Bagian 3** | **Abdul Malik Hakim** | `12550112081` | Inferential Statistical Analyst | Merumuskan hipotesis satu arah ($\alpha = 0{,}05$), menghitung *Paired t-test* dan *Cohen's d*, menjalankan ANOVA satu arah dan uji-$t$ berpasangan tiga algoritma, serta mengevaluasi *trade-off* kecepatan vs. rasio kompresi pada [`03_analisis_inferensial/`](./03_analisis_inferensial/). |
+| **Bagian 3** | **Abdul Malik Hakim** | `12550112081` | Inferential Statistical Analyst | Merumuskan hipotesis satu arah (α = 0,05), menghitung *Paired t-test* dan *Cohen's d*, menjalankan ANOVA satu arah dan uji-t berpasangan tiga algoritma, serta mengevaluasi *trade-off* kecepatan vs. rasio kompresi pada [`03_analisis_inferensial/`](./03_analisis_inferensial/). |
 
 ---
 
@@ -25,7 +25,7 @@ Semester 3, Tahun Akademik 2026/2027
 
 Dataset resmi `Topik05_Kompresi_Data_Mahasiswa.xlsx` (sheet `Data_Mentah`) memuat hasil pengukuran **waktu kompresi (ms)** dan **rasio kompresi (ukuran asli / ukuran terkompresi)** pada berkas log teks berukuran **50 MB** menggunakan algoritma **Gzip**, **Zstandard (Zstd)**, dan **LZ4** sebanyak **n = 30 pengulangan berpasangan** (90 observasi valid tanpa nilai kosong).
 
-Selisih waktu kompresi berpasangan $d_i = X_{\text{Zstd}, i} - X_{\text{Gzip}, i}$ berdistribusi normal berdasarkan uji Shapiro-Wilk ($W = 0{,}9664$; $p = 0{,}4447 \ge 0{,}05$). Pengujian hipotesis satu arah kiri (**Paired t-test**, $\alpha = 0{,}05$) menghasilkan $t_{\text{hitung}} = -120{,}09 < t_{\text{tabel}} (-1{,}6991)$ dengan $df = 29$ dan $p = 5{,}67 \times 10^{-41} < 0{,}05$, sehingga **$H_0$ ditolak**. Zstandard menghemat waktu kompresi sebesar **82,73%** (hemat rata-rata `1.177,00 ms` dari `1.422,73 ms` ke `245,73 ms`, *speedup* **5,79x**, $\text{Cohen's } d = -21{,}92$) sekaligus memiliki rasio kompresi lebih tinggi daripada Gzip (`4,31x` berbanding `4,13x`).
+Selisih waktu kompresi berpasangan `d_i = X_Zstd,i - X_Gzip,i` berdistribusi normal berdasarkan uji Shapiro-Wilk (`W = 0,9664`; `p = 0,4447 ≥ 0,05`). Pengujian hipotesis satu arah kiri (**Paired t-test**, α = 0,05) menghasilkan `t_hitung = -120,09 < t_tabel (-1,6991)` dengan `df = 29` dan `p = 5,67 × 10^-41 < 0,05`, sehingga **H0 ditolak**. Zstandard menghemat waktu kompresi sebesar **82,73%** (hemat rata-rata `1.177,00 ms` dari `1.422,73 ms` ke `245,73 ms`, *speedup* **5,79x**, `Cohen's d = -21,92`) sekaligus memiliki rasio kompresi lebih tinggi daripada Gzip (`4,31x` berbanding `4,13x`).
 
 | Algoritma | Mean Waktu (ms) | Median (ms) | SD (ms) | 95% CI Waktu (ms) | Mean Rasio (95% CI) | Estimasi Hasil 50 MB | Throughput Mean | Speedup vs. Gzip |
 | :--- | ---: | ---: | ---: | :---: | :---: | ---: | ---: | ---: |
@@ -37,24 +37,31 @@ Selisih waktu kompresi berpasangan $d_i = X_{\text{Zstd}, i} - X_{\text{Gzip}, i
 
 ## 3. Rumus Statistik yang Digunakan
 
-1. **Rata-Rata ($\bar{x}$), Standar Deviasi Sampel ($s$), dan Interval Kepercayaan 95% (95% CI):**
+### 3.1 Rata-Rata, Standar Deviasi Sampel, dan Interval Kepercayaan 95% (95% CI)
 
-$$\bar{x} = \frac{1}{n}\sum_{i=1}^{n} x_i, \qquad s = \sqrt{\frac{\sum_{i=1}^{n}(x_i - \bar{x})^2}{n - 1}}, \qquad \text{CI}_{95\%} = \bar{x} \pm t_{\alpha/2,\, n-1} \cdot \frac{s}{\sqrt{n}}$$
+```math
+\bar{x} = \frac{1}{n}\sum_{i=1}^{n} x_i, \qquad s = \sqrt{\frac{\sum_{i=1}^{n}(x_i - \bar{x})^2}{n - 1}}, \qquad \text{CI}_{95\%} = \bar{x} \pm t_{\alpha/2,\, n-1} \cdot \frac{s}{\sqrt{n}}
+```
 
-2. **Uji-t Sampel Berpasangan (*Paired t-test*) dan *Cohen's d*:**
-   Untuk selisih tiap pengulangan $d_i = X_{\text{Zstd}, i} - X_{\text{Gzip}, i}$:
+### 3.2 Uji-t Sampel Berpasangan (*Paired t-test*) dan *Cohen's d*
 
-$$t_{\text{hitung}} = \frac{\bar{d}}{s_d / \sqrt{n}}, \qquad df = n - 1, \qquad d_{\text{Cohen}} = \frac{\bar{d}}{s_d}$$
+Untuk selisih tiap pengulangan `d_i = X_Zstd,i - X_Gzip,i`:
 
-3. **Persentase Penghematan Waktu dan Faktor Percepatan (*Speedup*):**
+```math
+t_{\text{hitung}} = \frac{\bar{d}}{s_d / \sqrt{n}}, \qquad df = n - 1, \qquad d_{\text{Cohen}} = \frac{\bar{d}}{s_d}
+```
 
-$$\text{Penghematan (\%)} = \frac{\bar{X}_{\text{Gzip}} - \bar{X}_{\text{Zstd}}}{\bar{X}_{\text{Gzip}}} \times 100\%, \qquad \text{Speedup} = \frac{\bar{X}_{\text{Gzip}}}{\bar{X}_{\text{Zstd}}}$$
+### 3.3 Persentase Penghematan Waktu dan Faktor Percepatan (*Speedup*)
+
+```math
+\text{Penghematan (\%)} = \frac{\bar{X}_{\text{Gzip}} - \bar{X}_{\text{Zstd}}}{\bar{X}_{\text{Gzip}}} \times 100\%, \qquad \text{Speedup} = \frac{\bar{X}_{\text{Gzip}}}{\bar{X}_{\text{Zstd}}}
+```
 
 ---
 
 ## 4. Statistik Deskriptif dan Uji Asumsi (Bagian 2)
 
-### 4.1 Statistik Deskriptif Waktu dan Rasio Kompresi ($n = 30$)
+### 4.1 Statistik Deskriptif Waktu dan Rasio Kompresi (n = 30)
 
 | Ukuran Statistik | Gzip (ms) | Zstandard (ms) | LZ4 (ms) | Rasio Gzip | Rasio Zstandard | Rasio LZ4 |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -74,9 +81,9 @@ Pemeriksaan pagar `1,5 x IQR` menunjukkan **0 outlier** pada waktu kompresi di k
 ![Boxplot Waktu dan Rasio Kompresi](./02_analisis_deskriptif/grafik_boxplot_kompresi.png)
 
 ### 4.2 Uji Normalitas Shapiro-Wilk dan Homogenitas Varians
-- **Selisih berpasangan $d_i = X_{\text{Zstd}, i} - X_{\text{Gzip}, i}$:** $W = 0{,}9664$, $p = 0{,}4447 \ge 0{,}05$ (**Normal**).
-- **Normalitas waktu kompresi tiap algoritma:** Gzip ($p = 0{,}7064$), Zstandard ($p = 0{,}8512$), dan LZ4 ($p = 0{,}2060$); seluruhnya **Normal** ($p \ge 0{,}05$).
-- **Homogenitas varians:** Tidak menjadi syarat pada uji-t sampel berpasangan karena yang diuji adalah satu kolom selisih $d_i$ per *run* (sebagai catatan antarkelompok, uji Levene Gzip vs. Zstandard menghasilkan $F = 30{,}28$; $p = 1{,}01 \times 10^{-6}$).
+- **Selisih berpasangan `d_i = X_Zstd,i - X_Gzip,i`:** `W = 0,9664`, `p = 0,4447 ≥ 0,05` (**Normal**).
+- **Normalitas waktu kompresi tiap algoritma:** Gzip (`p = 0,7064`), Zstandard (`p = 0,8512`), dan LZ4 (`p = 0,2060`); seluruhnya **Normal** (`p ≥ 0,05`).
+- **Homogenitas varians:** Tidak menjadi syarat pada uji-t sampel berpasangan karena yang diuji adalah satu kolom selisih `d_i` per *run* (sebagai catatan antarkelompok, uji Levene Gzip vs. Zstandard menghasilkan `F = 30,28`; `p = 1,01 × 10^-6`).
 
 ![Diagnostik Normalitas Selisih Zstandard dikurangi Gzip](./03_analisis_inferensial/gambar_1_diagnostik_selisih_zstd_gzip.png)
 
@@ -84,17 +91,17 @@ Pemeriksaan pagar `1,5 x IQR` menunjukkan **0 outlier** pada waktu kompresi di k
 
 ## 5. Pengujian Hipotesis dan Evaluasi Trade-Off (Bagian 3)
 
-### 5.1 Uji Hipotesis Satu Arah: Zstandard vs. Gzip ($\alpha = 0{,}05$)
-- **$H_0$:** $\mu_{\text{Zstd}} \ge \mu_{\text{Gzip}}$ ($\mu_d \ge 0$). Rata-rata waktu kompresi Zstandard sama dengan atau lebih lama dibandingkan Gzip.
-- **$H_1$:** $\mu_{\text{Zstd}} < \mu_{\text{Gzip}}$ ($\mu_d < 0$). Rata-rata waktu kompresi Zstandard lebih singkat dibandingkan Gzip.
-- **Hasil perhitungan:** $\bar{d} = -1.177{,}00\text{ ms}$, $s_d = 53{,}68\text{ ms}$, $SE_d = 9{,}80\text{ ms}$, $t_{\text{hitung}} = -120{,}09$, $df = 29$, $t_{\text{tabel}} = -1{,}6991$, $p = 5{,}67 \times 10^{-41}$, 95% CI $[-1.197{,}05; -1.156{,}95]\text{ ms}$, $\text{Cohen's } d = -21{,}92$ -> **Tolak $H_0$**.
+### 5.1 Uji Hipotesis Satu Arah: Zstandard vs. Gzip (α = 0,05)
+- **H0:** `μ_Zstd ≥ μ_Gzip` (`μ_d ≥ 0`). Rata-rata waktu kompresi Zstandard sama dengan atau lebih lama dibandingkan Gzip.
+- **H1:** `μ_Zstd < μ_Gzip` (`μ_d < 0`). Rata-rata waktu kompresi Zstandard lebih singkat dibandingkan Gzip.
+- **Hasil perhitungan:** `d̄ = -1.177,00 ms`, `s_d = 53,68 ms`, `SE_d = 9,80 ms`, `t_hitung = -120,09`, `df = 29`, `t_tabel = -1,6991`, `p = 5,67 × 10^-41`, 95% CI `[-1.197,05; -1.156,95] ms`, `Cohen's d = -21,92` -> **Tolak H0**.
 
 ![Profil 30 Run dan Estimasi Selisih CI 95%](./03_analisis_inferensial/gambar_2_perbandingan_inferensial_ci95_dan_paired.png)
 
 ### 5.2 Perbandingan Tiga Algoritma dan Trade-Off terhadap LZ4
-Uji **ANOVA satu arah** menunjukkan perbedaan rata-rata yang signifikan di antara ketiga algoritma baik pada waktu kompresi ($F(2, 87) = 14.929{,}36$; $p = 4{,}45 \times 10^{-111}$) maupun rasio kompresi ($F(2, 87) = 56.230{,}32$; $p = 4{,}32 \times 10^{-136}$):
-1. **Zstandard vs. Gzip:** Zstandard lebih cepat **5,79x** (`245,73 ms` vs. `1.422,73 ms`) sekaligus menghasilkan rasio kompresi lebih tinggi (`4,31x` vs. `4,13x`, $t(29) = +29{,}16$, $p < 0{,}001$).
-2. **Zstandard vs. LZ4 (*Trade-Off* Kecepatan vs. Ukuran Hasil):** LZ4 merupakan algoritma tercepat (`65,42 ms`, atau **3,76x lebih cepat** daripada Zstandard; selisih `-180,31 ms`, $t(29) = -63{,}00$, $p < 0{,}001$), namun rasio kompresinya paling rendah (`2,64x`), sehingga ukuran berkas hasilnya `18,95 MB` dibandingkan `11,60 MB` pada Zstandard.
+Uji **ANOVA satu arah** menunjukkan perbedaan rata-rata yang signifikan di antara ketiga algoritma baik pada waktu kompresi (`F(2, 87) = 14.929,36`; `p = 4,45 × 10^-111`) maupun rasio kompresi (`F(2, 87) = 56.230,32`; `p = 4,32 × 10^-136`):
+1. **Zstandard vs. Gzip:** Zstandard lebih cepat **5,79x** (`245,73 ms` vs. `1.422,73 ms`) sekaligus menghasilkan rasio kompresi lebih tinggi (`4,31x` vs. `4,13x`, `t(29) = +29,16`, `p < 0,001`).
+2. **Zstandard vs. LZ4 (*Trade-Off* Kecepatan vs. Ukuran Hasil):** LZ4 merupakan algoritma tercepat (`65,42 ms`, atau **3,76x lebih cepat** daripada Zstandard; selisih `-180,31 ms`, `t(29) = -63,00`, `p < 0,001`), namun rasio kompresinya paling rendah (`2,64x`), sehingga ukuran berkas hasilnya `18,95 MB` dibandingkan `11,60 MB` pada Zstandard.
 
 ![Peta Trade-Off Kecepatan vs Rasio Kompresi](./03_analisis_inferensial/gambar_3_tradeoff_pareto_3algoritma.png)
 
