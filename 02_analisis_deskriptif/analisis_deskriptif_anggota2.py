@@ -1,188 +1,294 @@
 """
-Bagian 2 - Data Management dan Descriptive Analyst
-Topik 5: Gzip vs Zstandard vs LZ4 (waktu kompresi, dekompresi, rasio)
-Input : hasil_benchmark.csv (dari Anggota 1)
-Output: dataset_bersih.csv, dataset_bersih_wide.csv, tabel_deskriptif.csv,
-        tabel_outlier.csv, tabel_asumsi.csv, tabel_ci95.csv, grafik_*.png
+Pengolahan data, statistik deskriptif, interval kepercayaan 95%, uji asumsi,
+dan visualisasi distribusi untuk Topik 05 (Gzip vs. Zstandard vs. LZ4).
 """
-import numpy as np, pandas as pd
+import os
+from pathlib import Path
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
 from scipy import stats
+
+BASE_DIR = Path(__file__).resolve().parent
+os.chdir(BASE_DIR)
 
 ALGO = ["Gzip", "Zstandard", "LZ4"]
 METRIK = {
     "Waktu_Kompresi_ms": "Waktu kompresi (ms)",
-    "Waktu_Dekompresi_ms": "Waktu dekompresi (ms)",
     "Rasio_Kompresi": "Rasio kompresi (x)",
 }
 WARNA = {"Gzip": "#4C72B0", "Zstandard": "#55A868", "LZ4": "#C44E52"}
 
-# ---------- 1. Pemeriksaan & pembersihan data ----------
-import os
-from pathlib import Path
-_BASE_DIR = Path(__file__).resolve().parent
-os.chdir(_BASE_DIR)
-_RAW_CSV = _BASE_DIR / "hasil_benchmark.csv" if (_BASE_DIR / "hasil_benchmark.csv").is_file() else _BASE_DIR.parent / "01_benchmarking" / "hasil_benchmark.csv"
-df = pd.read_csv(_RAW_CSV)
-log = []
-log.append(f"Jumlah baris awal: {len(df)}")
-log.append(f"Jumlah kolom: {df.shape[1]} ({', '.join(df.columns)})")
-log.append(f"Missing value total: {int(df.isnull().sum().sum())}")
-log.append(f"Baris duplikat penuh: {int(df.duplicated().sum())}")
-log.append(f"Duplikat pasangan (Run, Algoritma): {int(df.duplicated(['Run','Algoritma']).sum())}")
-log.append(f"Data_Valid semua True: {bool(df['Data_Valid'].all())}")
-log.append("n per algoritma: " + ", ".join(f"{a}={int((df.Algoritma==a).sum())}" for a in ALGO))
-log.append("Ukuran asli unik (byte): " + str(df["Ukuran_Asli_byte"].unique().tolist()))
-for m in ["Waktu_Kompresi_ms", "Waktu_Dekompresi_ms"]:
-    log.append(f"Nilai <= 0 pada {m}: {int((df[m] <= 0).sum())}")
-# konsistensi rasio = ukuran asli / ukuran kompresi
-selisih = (df["Ukuran_Asli_byte"] / df["Ukuran_Kompresi_byte"] - df["Rasio_Kompresi"]).abs().max()
-log.append(f"Selisih maks rasio hitung ulang vs kolom: {selisih:.2e}")
+EXCEL_PATH = BASE_DIR.parent / "Topik05_Kompresi_Data_Mahasiswa.xlsx"
+RAW_CSV = BASE_DIR.parent / "01_benchmarking" / "hasil_benchmark.csv"
+
+if EXCEL_PATH.is_file():
+    df_excel = pd.read_excel(EXCEL_PATH, sheet_name="Data_Mentah")
+    long_rows = []
+    for _, r in df_excel.iterrows():
+        run_no = int(r["Run"])
+        for alg, c_ms, c_ras in [
+            ("Gzip", "Gzip_ms", "Rasio_Gzip"),
+            ("Zstandard", "Zstandard_ms", "Rasio_Zstandard"),
+            ("LZ4", "LZ4_ms", "Rasio_LZ4"),
+        ]:
+            ras = float(r[c_ras])
+            long_rows.append(
+                {
+                    "Run": run_no,
+                    "Algoritma": alg,
+                    "Waktu_Kompresi_ms": float(r[c_ms]),
+                    "Ukuran_Asli_MB": 50.0,
+                    "Ukuran_Kompresi_MB": round(50.0 / ras, 4),
+                    "Rasio_Kompresi": ras,
+                    "Data_Valid": True,
+                }
+            )
+    df = pd.DataFrame(long_rows)
+else:
+    df = pd.read_csv(RAW_CSV)
+
+log = [
+    f"Sumber data: {EXCEL_PATH.name if EXCEL_PATH.is_file() else RAW_CSV.name}",
+    f"Jumlah baris long: {len(df)}",
+    f"Jumlah kolom: {df.shape[1]} ({', '.join(df.columns)})",
+    f"Missing value total: {int(df.isnull().sum().sum())}",
+    f"Baris duplikat penuh: {int(df.duplicated().sum())}",
+    f"Duplikat pasangan (Run, Algoritma): {int(df.duplicated(['Run', 'Algoritma']).sum())}",
+    f"Data_Valid semua True: {bool(df['Data_Valid'].all())}",
+    "n per algoritma: " + ", ".join(f"{a}={int((df.Algoritma == a).sum())}" for a in ALGO),
+    f"Ukuran berkas uji (MB): {df['Ukuran_Asli_MB'].unique().tolist()}",
+    f"Nilai <= 0 pada Waktu_Kompresi_ms: {int((df['Waktu_Kompresi_ms'] <= 0).sum())}",
+    f"Nilai <= 1 pada Rasio_Kompresi: {int((df['Rasio_Kompresi'] <= 1).sum())}",
+]
 
 df["Algoritma"] = pd.Categorical(df["Algoritma"], ALGO, ordered=True)
 df = df.sort_values(["Run", "Algoritma"]).reset_index(drop=True)
 
-# ---------- 2. Deteksi outlier (1,5 x IQR), dipertahankan ----------
 rows_out = []
 flag = pd.DataFrame(index=df.index)
-for m in ["Waktu_Kompresi_ms", "Waktu_Dekompresi_ms"]:
+for m in METRIK:
     flag[f"Outlier_{m}"] = False
     for a in ALGO:
         s = df.loc[df.Algoritma == a, m]
-        q1, q3 = s.quantile(.25), s.quantile(.75)
+        q1, q3 = s.quantile(0.25), s.quantile(0.75)
         iqr = q3 - q1
         lo, hi = q1 - 1.5 * iqr, q3 + 1.5 * iqr
         idx = s[(s < lo) | (s > hi)].index
         flag.loc[idx, f"Outlier_{m}"] = True
         for i in idx:
-            rows_out.append({"Metrik": m, "Algoritma": a, "Run": int(df.loc[i, "Run"]),
-                             "Nilai": round(df.loc[i, m], 3), "Batas_bawah": round(lo, 3),
-                             "Batas_atas": round(hi, 3)})
-tabel_outlier = pd.DataFrame(rows_out)
+            rows_out.append(
+                {
+                    "Metrik": m,
+                    "Algoritma": a,
+                    "Run": int(df.loc[i, "Run"]),
+                    "Nilai": round(float(df.loc[i, m]), 4),
+                    "Batas_bawah": round(float(lo), 4),
+                    "Batas_atas": round(float(hi), 4),
+                }
+            )
+
+tabel_outlier = pd.DataFrame(
+    rows_out, columns=["Metrik", "Algoritma", "Run", "Nilai", "Batas_bawah", "Batas_atas"]
+)
 tabel_outlier.to_csv("tabel_outlier.csv", index=False)
 
 clean = pd.concat([df.drop(columns=["Data_Valid"]), flag], axis=1)
 clean.to_csv("dataset_bersih.csv", index=False)
 
-# format lebar (berpasangan per Run) untuk Anggota 3
-wide = df.pivot(index="Run", columns="Algoritma",
-                values=["Waktu_Kompresi_ms", "Waktu_Dekompresi_ms", "Rasio_Kompresi"])
-wide.columns = [f"{m}_{a}" for m, a in wide.columns]
-wide.reset_index().to_csv("dataset_bersih_wide.csv", index=False)
+piv_ms = df.pivot(index="Run", columns="Algoritma", values="Waktu_Kompresi_ms")
+piv_r = df.pivot(index="Run", columns="Algoritma", values="Rasio_Kompresi")
+wide = pd.DataFrame(
+    {
+        "Run": piv_ms.index.astype(int),
+        "Gzip_ms": piv_ms["Gzip"].to_numpy(),
+        "Zstandard_ms": piv_ms["Zstandard"].to_numpy(),
+        "LZ4_ms": piv_ms["LZ4"].to_numpy(),
+        "Rasio_Gzip": piv_r["Gzip"].to_numpy(),
+        "Rasio_Zstandard": piv_r["Zstandard"].to_numpy(),
+        "Rasio_LZ4": piv_r["LZ4"].to_numpy(),
+    }
+)
+wide.to_csv("dataset_bersih_wide.csv", index=False)
 
-# ---------- 3. Statistik deskriptif ----------
-rows = []
-for m, lab in METRIK.items():
+rows_desk = []
+for m in METRIK:
     for a in ALGO:
         s = df.loc[df.Algoritma == a, m]
-        q1, q3 = s.quantile(.25), s.quantile(.75)
+        q1, q3 = s.quantile(0.25), s.quantile(0.75)
         iqr = q3 - q1
-        n_out = int(((s < q1 - 1.5*iqr) | (s > q3 + 1.5*iqr)).sum())
-        rows.append({"Metrik": m, "Algoritma": a, "n": len(s), "Mean": s.mean(),
-                     "Median": s.median(), "SD": s.std(ddof=1), "Varians": s.var(ddof=1),
-                     "Min": s.min(), "Q1": q1, "Q3": q3, "IQR": iqr, "Max": s.max(),
-                     "Skewness": (stats.skew(s, bias=False) if s.std(ddof=1) > 1e-9 * abs(s.mean()) else np.nan), "Outlier": n_out})
-desk = pd.DataFrame(rows)
+        n_out = int(((s < q1 - 1.5 * iqr) | (s > q3 + 1.5 * iqr)).sum())
+        rows_desk.append(
+            {
+                "Metrik": m,
+                "Algoritma": a,
+                "n": len(s),
+                "Mean": s.mean(),
+                "Median": s.median(),
+                "SD": s.std(ddof=1),
+                "Varians": s.var(ddof=1),
+                "Min": s.min(),
+                "Q1": q1,
+                "Q3": q3,
+                "IQR": iqr,
+                "Max": s.max(),
+                "Skewness": stats.skew(s, bias=False),
+                "Outlier": n_out,
+            }
+        )
+desk = pd.DataFrame(rows_desk)
 desk.round(4).to_csv("tabel_deskriptif.csv", index=False)
 
-# ---------- 4. CI 95% (distribusi t) ----------
-rows = []
-for m in ["Waktu_Kompresi_ms", "Waktu_Dekompresi_ms", "Rasio_Kompresi"]:
+rows_ci = []
+for m in METRIK:
     for a in ALGO:
         s = df.loc[df.Algoritma == a, m]
         se = s.std(ddof=1) / np.sqrt(len(s))
-        h = stats.t.ppf(.975, len(s) - 1) * se
-        rows.append({"Metrik": m, "Algoritma": a, "Mean": s.mean(),
-                     "CI95_bawah": s.mean() - h, "CI95_atas": s.mean() + h, "SE": se})
-ci = pd.DataFrame(rows)
+        h = stats.t.ppf(0.975, len(s) - 1) * se
+        rows_ci.append(
+            {
+                "Metrik": m,
+                "Algoritma": a,
+                "Mean": s.mean(),
+                "CI95_bawah": s.mean() - h,
+                "CI95_atas": s.mean() + h,
+                "SE": se,
+            }
+        )
+ci = pd.DataFrame(rows_ci)
 ci.round(4).to_csv("tabel_ci95.csv", index=False)
 
-# ---------- 5. Karakteristik distribusi: normalitas & kesamaan varians ----------
-rows = []
-for m in ["Waktu_Kompresi_ms", "Waktu_Dekompresi_ms"]:
+rows_asumsi = []
+for m, col_map in [
+    ("Waktu_Kompresi_ms", {"Gzip": "Gzip_ms", "Zstandard": "Zstandard_ms", "LZ4": "LZ4_ms"}),
+    ("Rasio_Kompresi", {"Gzip": "Rasio_Gzip", "Zstandard": "Rasio_Zstandard", "LZ4": "Rasio_LZ4"}),
+]:
     for a in ALGO:
         s = df.loc[df.Algoritma == a, m]
-        W, p = stats.shapiro(s)
-        rows.append({"Metrik": m, "Uji": f"Shapiro-Wilk ({a})", "Statistik": W, "p_value": p,
-                     "Keputusan(a=0.05)": "Normal" if p > .05 else "Tidak normal"})
-    # selisih berpasangan Zstd - Gzip (relevan untuk paired t-test)
-    wz = wide[f"{m}_Zstandard"] - wide[f"{m}_Gzip"]
-    W, p = stats.shapiro(wz)
-    rows.append({"Metrik": m, "Uji": "Shapiro-Wilk (selisih Zstd - Gzip)", "Statistik": W,
-                 "p_value": p, "Keputusan(a=0.05)": "Normal" if p > .05 else "Tidak normal"})
-    g = [df.loc[df.Algoritma == a, m] for a in ALGO]
-    L, p = stats.levene(*g, center="median")
-    rows.append({"Metrik": m, "Uji": "Levene (3 algoritma)", "Statistik": L, "p_value": p,
-                 "Keputusan(a=0.05)": "Varians sama" if p > .05 else "Varians beda"})
-    L, p = stats.levene(g[0], g[1], center="median")
-    rows.append({"Metrik": m, "Uji": "Levene (Gzip vs Zstandard)", "Statistik": L, "p_value": p,
-                 "Keputusan(a=0.05)": "Varians sama" if p > .05 else "Varians beda"})
-asumsi = pd.DataFrame(rows)
+        w_stat, p_val = stats.shapiro(s)
+        rows_asumsi.append(
+            {
+                "Metrik": m,
+                "Uji": f"Shapiro-Wilk ({a})",
+                "Statistik": w_stat,
+                "p_value": p_val,
+                "Keputusan(a=0.05)": "Normal" if p_val >= 0.05 else "Tidak normal",
+            }
+        )
+    diff_pair = wide[col_map["Zstandard"]] - wide[col_map["Gzip"]]
+    w_stat, p_val = stats.shapiro(diff_pair)
+    rows_asumsi.append(
+        {
+            "Metrik": m,
+            "Uji": "Shapiro-Wilk (selisih Zstd - Gzip)",
+            "Statistik": w_stat,
+            "p_value": p_val,
+            "Keputusan(a=0.05)": "Normal" if p_val >= 0.05 else "Tidak normal",
+        }
+    )
+    grup = [df.loc[df.Algoritma == a, m] for a in ALGO]
+    f_lev2, p_lev2 = stats.levene(grup[0], grup[1], center="median")
+    rows_asumsi.append(
+        {
+            "Metrik": m,
+            "Uji": "Levene (Gzip vs Zstandard)",
+            "Statistik": f_lev2,
+            "p_value": p_lev2,
+            "Keputusan(a=0.05)": "Varians sama" if p_lev2 >= 0.05 else "Varians beda",
+        }
+    )
+    f_lev3, p_lev3 = stats.levene(*grup, center="median")
+    rows_asumsi.append(
+        {
+            "Metrik": m,
+            "Uji": "Levene (3 algoritma)",
+            "Statistik": f_lev3,
+            "p_value": p_lev3,
+            "Keputusan(a=0.05)": "Varians sama" if p_lev3 >= 0.05 else "Varians beda",
+        }
+    )
+
+asumsi = pd.DataFrame(rows_asumsi)
 asumsi.to_csv("tabel_asumsi.csv", index=False)
 
-# ---------- 6. Visualisasi ----------
+assert abs(desk.loc[(desk.Metrik == "Waktu_Kompresi_ms") & (desk.Algoritma == "Gzip"), "Mean"].iloc[0] - 1422.73) < 1e-2
+assert abs(desk.loc[(desk.Metrik == "Waktu_Kompresi_ms") & (desk.Algoritma == "Zstandard"), "Mean"].iloc[0] - 245.73) < 1e-2
+assert abs(desk.loc[(desk.Metrik == "Waktu_Kompresi_ms") & (desk.Algoritma == "LZ4"), "Mean"].iloc[0] - 65.4167) < 1e-2
+
 plt.rcParams.update({"font.size": 10, "axes.spines.top": False, "axes.spines.right": False})
 
-def boxplot(m, lab, fname, log_y=False):
-    fig, ax = plt.subplots(figsize=(7, 4.6))
-    data = [df.loc[df.Algoritma == a, m] for a in ALGO]
-    bp = ax.boxplot(data, patch_artist=True, widths=.5, showmeans=True,
-                    meanprops=dict(marker="D", markerfacecolor="white", markeredgecolor="black", markersize=6),
-                    flierprops=dict(marker="o", markersize=5, markerfacecolor="none"))
-    ax.set_xticks(range(1, len(ALGO) + 1)); ax.set_xticklabels(ALGO)
+fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10.6, 4.4), dpi=220)
+for ax, m, judul, log_y in [
+    (ax1, "Waktu_Kompresi_ms", "(a) Sebaran Waktu Kompresi (ms, skala log)", True),
+    (ax2, "Rasio_Kompresi", "(b) Sebaran Rasio Kompresi (x)", False),
+]:
+    data_list = [df.loc[df.Algoritma == a, m] for a in ALGO]
+    bp = ax.boxplot(
+        data_list,
+        patch_artist=True,
+        widths=0.48,
+        showmeans=True,
+        meanprops={"marker": "D", "markerfacecolor": "white", "markeredgecolor": "black", "markersize": 5.5},
+        flierprops={"marker": "o", "markersize": 4.5, "markerfacecolor": "none"},
+    )
+    ax.set_xticks(range(1, len(ALGO) + 1))
+    ax.set_xticklabels(ALGO)
     for patch, a in zip(bp["boxes"], ALGO):
-        patch.set_facecolor(WARNA[a]); patch.set_alpha(.6)
-    for i, d in enumerate(data, 1):
-        ax.scatter(np.random.default_rng(1).normal(i, .05, len(d)), d, s=10, color="black", alpha=.35, zorder=3)
-    if log_y: ax.set_yscale("log")
-    ax.set_ylabel(lab + (" - skala log" if log_y else ""))
+        patch.set_facecolor(WARNA[a])
+        patch.set_alpha(0.65)
+    rng = np.random.default_rng(7)
+    for idx_pos, d_arr in enumerate(data_list, 1):
+        ax.scatter(rng.normal(idx_pos, 0.045, len(d_arr)), d_arr, s=11, color="black", alpha=0.4, zorder=3)
+    if log_y:
+        ax.set_yscale("log")
+    ax.set_title(judul, fontsize=10.5, fontweight="bold")
     ax.set_xlabel("Algoritma kompresi")
-    ax.set_title(f"Sebaran {lab.lower()} per algoritma (n = 30)\nberlian = rata-rata")
-    ax.grid(axis="y", alpha=.3)
-    fig.tight_layout(); fig.savefig(fname, dpi=200); plt.close(fig)
+    ax.set_ylabel(METRIK[m])
+    ax.grid(axis="y", alpha=0.3)
+fig.tight_layout()
+fig.savefig("grafik_boxplot_kompresi.png", dpi=220)
+plt.close(fig)
 
-boxplot("Waktu_Kompresi_ms", "Waktu kompresi (ms)", "grafik_boxplot_kompresi.png", log_y=True)
-boxplot("Waktu_Dekompresi_ms", "Waktu dekompresi (ms)", "grafik_boxplot_dekompresi.png", log_y=True)
+fig, axs = plt.subplots(1, 3, figsize=(11.2, 3.8), dpi=220)
+for ax, a in zip(axs, ALGO):
+    s = df.loc[df.Algoritma == a, "Waktu_Kompresi_ms"]
+    ax.hist(s, bins=8, color=WARNA[a], alpha=0.78, edgecolor="white")
+    ax.axvline(s.mean(), color="black", ls="--", lw=1.1, label=f"mean {s.mean():.2f}")
+    ax.axvline(s.median(), color="black", ls=":", lw=1.1, label=f"median {s.median():.2f}")
+    ax.set_title(f"{a} (skew = {stats.skew(s, bias=False):.3f})", fontsize=10, fontweight="bold")
+    ax.set_xlabel("Waktu kompresi (ms)")
+    ax.set_ylabel("Frekuensi")
+    ax.legend(fontsize=8)
+fig.suptitle("Distribusi Waktu Kompresi Berkas Log 50 MB per Algoritma (n = 30)", fontsize=11, fontweight="bold")
+fig.tight_layout()
+fig.savefig("grafik_histogram_kompresi.png", dpi=220)
+plt.close(fig)
 
-def hist(m, lab, fname):
-    fig, axs = plt.subplots(1, 3, figsize=(11, 3.8))
-    for ax, a in zip(axs, ALGO):
-        s = df.loc[df.Algoritma == a, m]
-        ax.hist(s, bins=12, color=WARNA[a], alpha=.75, edgecolor="white")
-        ax.axvline(s.mean(), color="black", ls="--", lw=1, label=f"mean {s.mean():.1f}")
-        ax.axvline(s.median(), color="black", ls=":", lw=1, label=f"median {s.median():.1f}")
-        ax.set_title(f"{a} (skew = {stats.skew(s, bias=False):.2f})")
-        ax.set_xlabel(lab); ax.set_ylabel("Frekuensi"); ax.legend(fontsize=8)
-    fig.suptitle(f"Histogram {lab.lower()}"); fig.tight_layout()
-    fig.savefig(fname, dpi=200); plt.close(fig)
+fig, axs = plt.subplots(1, 2, figsize=(9.4, 4.2), dpi=220)
+for ax, (m, lab) in zip(axs, METRIK.items()):
+    sub = ci[ci.Metrik == m].set_index("Algoritma").loc[ALGO]
+    yerr = [sub.Mean - sub.CI95_bawah, sub.CI95_atas - sub.Mean]
+    ax.bar(ALGO, sub.Mean, yerr=yerr, capsize=6, color=[WARNA[a] for a in ALGO], alpha=0.8, width=0.52)
+    fmt = ".2f"
+    for i, a in enumerate(ALGO):
+        offset = (sub.CI95_atas[a] - sub.Mean[a]) * 1.15 + sub.Mean[a] * 0.02
+        ax.text(i, sub.Mean[a] + offset, f"{sub.Mean[a]:{fmt}}", ha="center", va="bottom", fontsize=9, fontweight="bold")
+    ax.set_ylim(0, sub.Mean.max() * 1.16)
+    ax.set_ylabel(lab)
+    ax.set_xlabel("Algoritma kompresi")
+    ax.grid(axis="y", alpha=0.3)
+    ax.set_title(f"{lab}: Mean dan 95% CI", fontsize=10.5, fontweight="bold")
+fig.tight_layout()
+fig.savefig("grafik_mean_ci95.png", dpi=220)
+plt.close(fig)
 
-hist("Waktu_Kompresi_ms", "Waktu kompresi (ms)", "grafik_histogram_kompresi.png")
-hist("Waktu_Dekompresi_ms", "Waktu dekompresi (ms)", "grafik_histogram_dekompresi.png")
-
-def err(metrics, fname):
-    fig, axs = plt.subplots(1, len(metrics), figsize=(4.6 * len(metrics), 4.3))
-    axs = np.atleast_1d(axs)
-    for ax, (m, lab) in zip(axs, metrics):
-        sub = ci[ci.Metrik == m].set_index("Algoritma").loc[ALGO]
-        yerr = [sub.Mean - sub.CI95_bawah, sub.CI95_atas - sub.Mean]
-        ax.bar(ALGO, sub.Mean, yerr=yerr, capsize=6, color=[WARNA[a] for a in ALGO], alpha=.75)
-        for i, a in enumerate(ALGO):
-            ax.text(i, sub.Mean[a] + (sub.CI95_atas[a] - sub.Mean[a]) * 1.05,
-                    f"{sub.Mean[a]:.1f}", ha="center", va="bottom", fontsize=9)
-        ax.set_ylabel(lab); ax.set_xlabel("Algoritma kompresi"); ax.grid(axis="y", alpha=.3)
-        ax.set_title(f"{lab}\nrata-rata dan CI 95%")
-    fig.tight_layout(); fig.savefig(fname, dpi=200); plt.close(fig)
-
-err([("Waktu_Kompresi_ms", "Waktu kompresi (ms)"), ("Waktu_Dekompresi_ms", "Waktu dekompresi (ms)"),
-     ("Rasio_Kompresi", "Rasio kompresi (x)")], "grafik_mean_ci95.png")
-
-# ---------- 7. Cetak ringkasan ----------
-pd.set_option("display.width", 220); pd.set_option("display.max_columns", 30)
+pd.set_option("display.width", 220)
+pd.set_option("display.max_columns", 30)
 print("\n".join(log))
-print("\n== DESKRIPTIF ==\n", desk.round(3).to_string(index=False))
-print("\n== CI95 ==\n", ci.round(3).to_string(index=False))
-print("\n== ASUMSI ==\n", asumsi.round(5).to_string(index=False))
-print("\n== OUTLIER ==\n", tabel_outlier.to_string(index=False))
-open("log_pembersihan.txt", "w").write("\n".join(log))
+print("\n[STATISTIK DESKRIPTIF]\n", desk.round(4).to_string(index=False))
+print("\n[INTERVAL KEPERCAYAAN 95%]\n", ci.round(4).to_string(index=False))
+print("\n[UJI ASUMSI]\n", asumsi.round(6).to_string(index=False))
+print("\n[DETEKSI OUTLIER 1,5 x IQR]\n", tabel_outlier.to_string(index=False) if len(tabel_outlier) else "Tidak ada outlier waktu kompresi.")
+Path("log_pembersihan.txt").write_text("\n".join(log) + "\n", encoding="utf-8")

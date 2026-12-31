@@ -1,13 +1,13 @@
 Metrik,Uji,Statistik,p_value,Keputusan(a=0.05)
-Waktu_Kompresi_ms,Shapiro-Wilk (Gzip),0.3411152720497336,1.5920513356600954e-10,Tidak normal
-Waktu_Kompresi_ms,Shapiro-Wilk (Zstandard),0.571160600113506,3.3038203076699564e-08,Tidak normal
-Waktu_Kompresi_ms,Shapiro-Wilk (LZ4),0.2802255595867198,4.8260262530973865e-11,Tidak normal
-Waktu_Kompresi_ms,Shapiro-Wilk (selisih Zstd - Gzip),0.3321881391508468,1.3302949107147265e-10,Tidak normal
-Waktu_Kompresi_ms,Levene (3 algoritma),2.98216903776592,0.05588881467397673,Varians sama
-Waktu_Kompresi_ms,Levene (Gzip vs Zstandard),2.9247200511742086,0.09257729043412889,Varians sama
-Waktu_Dekompresi_ms,Shapiro-Wilk (Gzip),0.39214304345974593,4.5954490126103235e-10,Tidak normal
-Waktu_Dekompresi_ms,Shapiro-Wilk (Zstandard),0.7874167811232258,3.899245418264266e-05,Tidak normal
-Waktu_Dekompresi_ms,Shapiro-Wilk (LZ4),0.45579531240630733,1.8831415830204705e-09,Tidak normal
-Waktu_Dekompresi_ms,Shapiro-Wilk (selisih Zstd - Gzip),0.36258969429392596,2.4695846903773976e-10,Tidak normal
-Waktu_Dekompresi_ms,Levene (3 algoritma),2.450309325159592,0.09220098666906845,Varians sama
-Waktu_Dekompresi_ms,Levene (Gzip vs Zstandard),2.826605414913937,0.09809205613899757,Varians sama
+Waktu_Kompresi_ms,Shapiro-Wilk (Gzip),0.97580423615017,0.706419613621001,Normal
+Waktu_Kompresi_ms,Shapiro-Wilk (Zstandard),0.9809877686359202,0.8511714025518146,Normal
+Waktu_Kompresi_ms,Shapiro-Wilk (LZ4),0.9532134267386013,0.2059558234147683,Normal
+Waktu_Kompresi_ms,Shapiro-Wilk (selisih Zstd - Gzip),0.966351679193916,0.44474592925661405,Normal
+Waktu_Kompresi_ms,Levene (Gzip vs Zstandard),30.27910145158581,8.857534683092266e-07,Varians beda
+Waktu_Kompresi_ms,Levene (3 algoritma),35.703817682328776,4.773387124007136e-12,Varians beda
+Rasio_Kompresi,Shapiro-Wilk (Gzip),0.9659947887148459,0.43614007014132167,Normal
+Rasio_Kompresi,Shapiro-Wilk (Zstandard),0.9579591846112746,0.27445936272651494,Normal
+Rasio_Kompresi,Shapiro-Wilk (LZ4),0.9131646478829164,0.017897664561463127,Tidak normal
+Rasio_Kompresi,Shapiro-Wilk (selisih Zstd - Gzip),0.9840229798909885,0.9194094552493104,Normal
+Rasio_Kompresi,Levene (Gzip vs Zstandard),1.4000000000000585,0.2415508209125523,Varians sama
+Rasio_Kompresi,Levene (3 algoritma),1.5796747967479705,0.2118941618668475,Varians sama

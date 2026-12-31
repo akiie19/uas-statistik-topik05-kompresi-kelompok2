@@ -1,0 +1,3 @@
+Metrik,Label_Metrik,df_Antar,df_Dalam,F_hitung,F_tabel,p_value,Urutan_Rata_Rata,Keputusan
+Waktu_Kompresi_ms,Waktu Kompresi (ms),2,87,14929.36,3.1013,4.4517385376407096e-111,"LZ4 (65,42) < Zstandard (245,73) < Gzip (1.422,73)",Tolak H0
+Rasio_Kompresi,Rasio Kompresi (x),2,87,56230.32,3.1013,4.324700307248559e-136,"Zstandard (4,31x) > Gzip (4,13x) > LZ4 (2,64x)",Tolak H0

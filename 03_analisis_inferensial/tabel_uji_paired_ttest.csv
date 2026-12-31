@@ -1,0 +1,3 @@
+Pengujian,Hipotesis_H1,n,df,Mean_Selisih,SD_Selisih,SE_Selisih,t_hitung,t_tabel,p_value,CI95_Bawah,CI95_Atas,Cohens_d,Keputusan
+Paired t-test Satu Arah Waktu Kompresi (Zstandard - Gzip),mu_Zstd < mu_Gzip,30,29,-1177.0,53.68,9.8,-120.09,-1.6991,5.665040398514699e-41,-1197.05,-1156.95,-21.92,Tolak H0
+Paired t-test Satu Arah Rasio Kompresi (Zstandard - Gzip),mu_Rasio_Zstd > mu_Rasio_Gzip,30,29,0.182,0.0342,0.0062,29.16,1.6991,2.4294134459244683e-23,0.1692,0.1948,5.32,Tolak H0

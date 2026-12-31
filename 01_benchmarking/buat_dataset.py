@@ -1,16 +1,26 @@
+from pathlib import Path
 
-# Membuat dataset untuk eksperimen benchmarking
+TARGET_BYTES = 50_000_000
+out_path = Path(__file__).resolve().parent / "dataset_benchmark.txt"
 
-ukuran_baris = 100_000
-
-with open("dataset_benchmark.txt", "w", encoding="utf-8") as file:
-    for i in range(ukuran_baris):
-        file.write(
-            f"ID={i+1}, "
-            f"Nama=Mahasiswa_{i+1}, "
-            f"Status=Aktif, "
-            f"Jurusan=Teknik_Informatika, "
-            f"Keterangan=Data pengujian kompresi\n"
+with out_path.open("w", encoding="utf-8", newline="\n") as file:
+    written = 0
+    idx = 1
+    while written < TARGET_BYTES:
+        line = (
+            f"2026-12-28T12:00:{idx % 60:02d}Z INFO [req-{idx:07d}] "
+            f"layanan=arsip-log mahasiswa=Mahasiswa_{idx % 2500 + 1} "
+            f"jurusan=Teknik_Informatika status=200 durasi_ms={(idx * 7) % 180 + 5}\n"
         )
+        encoded_len = len(line.encode("utf-8"))
+        if written + encoded_len > TARGET_BYTES:
+            sisa = TARGET_BYTES - written
+            if sisa > 1:
+                file.write("X" * (sisa - 1) + "\n")
+                written += sisa
+            break
+        file.write(line)
+        written += encoded_len
+        idx += 1
 
-print("Dataset berhasil dibuat!")
+print(f"Berkas uji dibuat: {out_path.name} ({out_path.stat().st_size:,} byte)")

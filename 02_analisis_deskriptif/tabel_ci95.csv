@@ -1,10 +1,7 @@
 Metrik,Algoritma,Mean,CI95_bawah,CI95_atas,SE
-Waktu_Kompresi_ms,Gzip,506.1388,301.4151,710.8626,100.0982
-Waktu_Kompresi_ms,Zstandard,31.1108,24.3317,37.8899,3.3146
-Waktu_Kompresi_ms,LZ4,15.2877,7.7044,22.8709,3.7078
-Waktu_Dekompresi_ms,Gzip,63.5869,40.0052,87.1686,11.5301
-Waktu_Dekompresi_ms,Zstandard,20.0221,18.1879,21.8564,0.8968
-Waktu_Dekompresi_ms,LZ4,26.1763,21.038,31.3145,2.5123
-Rasio_Kompresi,Gzip,19.8371,19.8371,19.8371,0.0
-Rasio_Kompresi,Zstandard,78.4442,78.4442,78.4442,0.0
-Rasio_Kompresi,LZ4,10.5742,10.5742,10.5742,0.0
+Waktu_Kompresi_ms,Gzip,1422.73,1402.1218,1443.3382,10.0762
+Waktu_Kompresi_ms,Zstandard,245.73,240.5395,250.9205,2.5379
+Waktu_Kompresi_ms,LZ4,65.4167,63.1626,67.6707,1.1021
+Rasio_Kompresi,Gzip,4.1267,4.119,4.1343,0.0037
+Rasio_Kompresi,Zstandard,4.3087,4.2992,4.3182,0.0046
+Rasio_Kompresi,LZ4,2.6387,2.6324,2.6449,0.0031

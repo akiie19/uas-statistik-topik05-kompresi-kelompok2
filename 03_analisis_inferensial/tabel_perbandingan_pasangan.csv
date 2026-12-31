@@ -1,0 +1,7 @@
+Metrik,Pasangan,n,df,Mean_Selisih,SD_Selisih,CI95_Bawah,CI95_Atas,t_hitung,t_tabel_2arah,p_value_2arah,Cohens_d,Keputusan
+Waktu_Kompresi_ms,Zstandard - Gzip,30,29,-1177.0,53.68,-1197.05,-1156.95,-120.09,2.0452,1.1330080797029397e-40,-21.92,"Signifikan (p < 0,05)"
+Waktu_Kompresi_ms,LZ4 - Gzip,30,29,-1357.31,55.22,-1377.93,-1336.7,-134.64,2.0452,4.129331843579855e-42,-24.58,"Signifikan (p < 0,05)"
+Waktu_Kompresi_ms,LZ4 - Zstandard,30,29,-180.31,15.68,-186.17,-174.46,-63.0,2.0452,1.4022117072733835e-32,-11.5,"Signifikan (p < 0,05)"
+Rasio_Kompresi,Zstandard - Gzip,30,29,0.182,0.0342,0.1692,0.1948,29.16,2.0452,4.8588268918489365e-23,5.32,"Signifikan (p < 0,05)"
+Rasio_Kompresi,LZ4 - Gzip,30,29,-1.488,0.0252,-1.4974,-1.4786,-322.86,2.0452,4.0619819137623437e-53,-58.95,"Signifikan (p < 0,05)"
+Rasio_Kompresi,LZ4 - Zstandard,30,29,-1.67,0.0303,-1.6813,-1.6587,-302.02,2.0452,2.8106617144145596e-52,-55.14,"Signifikan (p < 0,05)"
